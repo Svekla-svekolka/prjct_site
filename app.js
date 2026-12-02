@@ -81,7 +81,7 @@ async function loginUser() {
       showScreen("screen-admin");
       loadUsers();
     } else {
-      document.getElementById("u-username").textContent = currentUser.username;
+      document.getElementById("u-username").textContent = currentUser.display_name || currentUser.username;
       updateClickerUI();
       showScreen("screen-user");
     }

@@ -1,6 +1,7 @@
 const API_URL = "https://prjct-site.onrender.com";
 
 let currentUser = null;
+let saveTimer = null;
 
 function showScreen(id) {
   ["screen-start", "screen-register", "screen-login", "screen-user", "screen-admin"]
@@ -63,8 +64,7 @@ async function loginUser() {
       loadUsers();
     } else {
       document.getElementById("u-username").textContent = currentUser.username;
-      document.getElementById("u-name").textContent = currentUser.display_name || "-";
-      document.getElementById("u-role").textContent = currentUser.role;
+      updateClickerUI();
       showScreen("screen-user");
     }
   } catch (e) {
@@ -72,9 +72,59 @@ async function loginUser() {
   }
 }
 
+function updateClickerUI() {
+  document.getElementById("u-score").textContent = currentUser.score;
+  document.getElementById("u-level").textContent = currentUser.level;
+  document.getElementById("u-per-click").textContent = currentUser.level;
+  document.getElementById("btn-upgrade").disabled = currentUser.score < 10;
+}
+
+function clickBeet() {
+  if (!currentUser) return;
+  currentUser.score += currentUser.level;
+  updateClickerUI();
+  scheduleSave();
+}
+
+function upgradeLevel() {
+  if (!currentUser || currentUser.score < 10) return;
+  currentUser.score -= 10;
+  currentUser.level += 1;
+  updateClickerUI();
+  syncProgressNow();
+}
+
+function scheduleSave() {
+  document.getElementById("save-status").textContent = "Сохранение...";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(syncProgressNow, 600);
+}
+
+async function syncProgressNow() {
+  if (!currentUser || currentUser.role !== "user") return;
+  try {
+    const res = await fetch(`${API_URL}/progress`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Username": currentUser.username
+      },
+      body: JSON.stringify({
+        score: currentUser.score,
+        level: currentUser.level
+      })
+    });
+    if (res.ok) {
+      document.getElementById("save-status").textContent = "Прогресс сохранён в PostgreSQL";
+    }
+  } catch (e) {
+    document.getElementById("save-status").textContent = "Ошибка сохранения (проверьте сеть)";
+  }
+}
+
 async function loadUsers() {
   const tbody = document.getElementById("users-table");
-  tbody.innerHTML = "<tr><td colspan='5'>Загрузка...</td></tr>";
+  tbody.innerHTML = "<tr><td colspan='7'>Загрузка...</td></tr>";
 
   const res = await fetch(`${API_URL}/users`, {
     headers: { "X-Username": currentUser.username }
@@ -89,6 +139,8 @@ async function loadUsers() {
       <td>${u.id}</td>
       <td>${u.username}</td>
       <td><input id="name-${u.id}" value="${u.display_name || ""}" style="margin:0" /></td>
+      <td><input id="score-${u.id}" type="number" value="${u.score ?? 0}" style="margin:0; width:75px" /></td>
+      <td><input id="level-${u.id}" type="number" value="${u.level ?? 1}" style="margin:0; width:65px" /></td>
       <td>
         <select id="role-${u.id}" style="margin:0">
           <option value="user" ${u.role === "user" ? "selected" : ""}>user</option>
@@ -106,6 +158,8 @@ async function loadUsers() {
 
 async function saveUser(id) {
   const display_name = document.getElementById(`name-${id}`).value;
+  const score = parseInt(document.getElementById(`score-${id}`).value, 10);
+  const level = parseInt(document.getElementById(`level-${id}`).value, 10);
   const role = document.getElementById(`role-${id}`).value;
 
   const res = await fetch(`${API_URL}/users/${id}`, {
@@ -114,7 +168,7 @@ async function saveUser(id) {
       "Content-Type": "application/json",
       "X-Username": currentUser.username
     },
-    body: JSON.stringify({ display_name, role })
+    body: JSON.stringify({ display_name, score, level, role })
   });
   const data = await res.json();
   if (!res.ok) return setMsg("admin-msg", data.error || "Ошибка сохранения", true);
@@ -133,7 +187,9 @@ async function deleteUser(id) {
   loadUsers();
 }
 
-function logout() {
+async function logout() {
+  clearTimeout(saveTimer);
+  await syncProgressNow();
   currentUser = null;
   showScreen("screen-start");
 }

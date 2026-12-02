@@ -15,6 +15,23 @@ function setMsg(elId, text, isError = false) {
   el.className = "msg " + (isError ? "error" : "ok");
 }
 
+async function wakeServer() {
+  const el = document.getElementById("server-status");
+  if (el) el.textContent = "Проверяем сервер (если уснул на бесплатном тарифе, может будиться до 30–50 сек)...";
+  try {
+    const res = await fetch(`${API_URL}/`);
+    if (res.ok && el) {
+      el.textContent = "Сервер в сети и готов к работе!";
+    }
+  } catch (e) {
+    if (el) el.textContent = "Сервер ещё просыпается или недоступен. Подождите 30 сек и нажмите ещё раз.";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  wakeServer();
+});
+
 async function registerUser() {
   const username = document.getElementById("reg-username").value.trim();
   const display_name = document.getElementById("reg-name").value.trim();

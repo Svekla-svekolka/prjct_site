@@ -27,13 +27,17 @@ def ensure_db():
                     username VARCHAR(80) UNIQUE NOT NULL,
                     password_hash TEXT NOT NULL,
                     role VARCHAR(20) NOT NULL DEFAULT 'user',
-                    display_name VARCHAR(120) DEFAULT ''
+                    display_name VARCHAR(120) DEFAULT '',
+                    score INTEGER NOT NULL DEFAULT 0,
+                    level INTEGER NOT NULL DEFAULT 1
                 );
             """)
+            cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS score INTEGER NOT NULL DEFAULT 0;")
+            cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS level INTEGER NOT NULL DEFAULT 1;")
             cur.execute("SELECT id FROM users WHERE username = %s", ("admin",))
             if not cur.fetchone():
                 cur.execute(
-                    "INSERT INTO users (username, password_hash, role, display_name) VALUES (%s, %s, %s, %s)",
+                    "INSERT INTO users (username, password_hash, role, display_name, score, level) VALUES (%s, %s, %s, %s, 0, 1)",
                     ("admin", generate_password_hash("admin123"), "admin", "Главный админ")
                 )
         conn.commit()
@@ -49,7 +53,7 @@ def get_current_user():
         return None
     with get_db() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, username, role, display_name FROM users WHERE username = %s", (username,))
+            cur.execute("SELECT id, username, role, display_name, score, level FROM users WHERE username = %s", (username,))
             return cur.fetchone()
 
 def admin_required(f):
@@ -84,7 +88,7 @@ def register():
                 return jsonify({"error": "Такой логин уже занят"}), 409
 
             cur.execute(
-                "INSERT INTO users (username, password_hash, role, display_name) VALUES (%s, %s, 'user', %s) RETURNING id, username, role, display_name",
+                "INSERT INTO users (username, password_hash, role, display_name, score, level) VALUES (%s, %s, 'user', %s, 0, 1) RETURNING id, username, role, display_name, score, level",
                 (username, generate_password_hash(password), display_name)
             )
             created = cur.fetchone()
@@ -104,7 +108,7 @@ def login():
 
     with get_db() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, username, password_hash, role, display_name FROM users WHERE username = %s", (username,))
+            cur.execute("SELECT id, username, password_hash, role, display_name, score, level FROM users WHERE username = %s", (username,))
             user = cur.fetchone()
 
     if not user or not check_password_hash(user["password_hash"], password):
@@ -115,16 +119,42 @@ def login():
             "id": user["id"],
             "username": user["username"],
             "role": user["role"],
-            "display_name": user["display_name"]
+            "display_name": user["display_name"],
+            "score": user["score"],
+            "level": user["level"]
         }
     })
+
+@app.route("/progress", methods=["POST"])
+def save_progress():
+    user = get_current_user()
+    if not user:
+        return jsonify({"error": "Не авторизован"}), 401
+
+    data = request.get_json(force=True) or {}
+    score = data.get("score")
+    level = data.get("level")
+
+    if not isinstance(score, int) or not isinstance(level, int) or score < 0 or level < 1:
+        return jsonify({"error": "Некорректные значения прогресса"}), 400
+
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET score = %s, level = %s WHERE id = %s RETURNING id, username, role, display_name, score, level",
+                (score, level, user["id"])
+            )
+            updated = cur.fetchone()
+        conn.commit()
+
+    return jsonify({"user": updated})
 
 @app.route("/users", methods=["GET"])
 @admin_required
 def list_users():
     with get_db() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, username, role, display_name FROM users ORDER BY id ASC")
+            cur.execute("SELECT id, username, role, display_name, score, level FROM users ORDER BY id ASC")
             users = cur.fetchall()
     return jsonify({"users": users})
 
@@ -134,23 +164,27 @@ def update_user(user_id):
     data = request.get_json(force=True) or {}
     role = data.get("role")
     display_name = data.get("display_name")
+    score = data.get("score")
+    level = data.get("level")
 
     if role is not None and role not in ("user", "admin"):
         return jsonify({"error": "Некорректная роль"}), 400
 
     with get_db() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, username, role, display_name FROM users WHERE id = %s", (user_id,))
+            cur.execute("SELECT id, username, role, display_name, score, level FROM users WHERE id = %s", (user_id,))
             existing = cur.fetchone()
             if not existing:
                 return jsonify({"error": "Пользователь не найден"}), 404
 
             new_role = role if role is not None else existing["role"]
             new_name = display_name.strip() if isinstance(display_name, str) else existing["display_name"]
+            new_score = int(score) if isinstance(score, int) and score >= 0 else existing["score"]
+            new_level = int(level) if isinstance(level, int) and level >= 1 else existing["level"]
 
             cur.execute(
-                "UPDATE users SET role = %s, display_name = %s WHERE id = %s RETURNING id, username, role, display_name",
-                (new_role, new_name, user_id)
+                "UPDATE users SET role = %s, display_name = %s, score = %s, level = %s WHERE id = %s RETURNING id, username, role, display_name, score, level",
+                (new_role, new_name, new_score, new_level, user_id)
             )
             updated = cur.fetchone()
         conn.commit()

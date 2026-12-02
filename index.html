@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Портал пользователей</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; background: #f5f6fa; color: #222; }
+    .card { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .hidden { display: none; }
+    button { padding: 10px 16px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; font-size: 14px; margin-right: 8px; }
+    button.secondary { background: #64748b; }
+    button.danger { background: #dc2626; }
+    input, select { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+    th { background: #f1f5f9; }
+    .msg { margin-top: 10px; font-weight: bold; }
+    .error { color: #dc2626; }
+    .ok { color: #16a34a; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Стартовый экран -->
+  <div id="screen-start" class="card">
+    <h2>Добро пожаловать</h2>
+    <p>Выберите действие:</p>
+    <button onclick="showScreen('screen-register')">Регистрация</button>
+    <button class="secondary" onclick="showScreen('screen-login')">Вход</button>
+  </div>
+
+  <!-- 2. Регистрация -->
+  <div id="screen-register" class="card hidden">
+    <h2>Регистрация</h2>
+    <label>Логин</label>
+    <input id="reg-username" type="text" placeholder="Придумайте логин" />
+    <label>Имя (необязательно)</label>
+    <input id="reg-name" type="text" placeholder="Ваше имя" />
+    <label>Пароль</label>
+    <input id="reg-password" type="password" placeholder="Пароль" />
+    <label>Повтор пароля</label>
+    <input id="reg-password2" type="password" placeholder="Повторите пароль" />
+    <button onclick="registerUser()">Регистрация</button>
+    <button class="secondary" onclick="showScreen('screen-start')">Назад</button>
+    <div id="reg-msg" class="msg"></div>
+  </div>
+
+  <!-- 3. Вход -->
+  <div id="screen-login" class="card hidden">
+    <h2>Вход в систему</h2>
+    <label>Логин</label>
+    <input id="login-username" type="text" placeholder="Логин" />
+    <label>Пароль</label>
+    <input id="login-password" type="password" placeholder="Пароль" />
+    <button onclick="loginUser()">Вход</button>
+    <button class="secondary" onclick="showScreen('screen-start')">Назад</button>
+    <div id="login-msg" class="msg"></div>
+  </div>
+
+  <!-- 4. Кабинет обычного пользователя -->
+  <div id="screen-user" class="card hidden">
+    <h2>Личный кабинет пользователя</h2>
+    <p><strong>Логин:</strong> <span id="u-username"></span></p>
+    <p><strong>Имя:</strong> <span id="u-name"></span></p>
+    <p><strong>Роль:</strong> <span id="u-role"></span></p>
+    <button class="secondary" onclick="logout()">Выйти</button>
+  </div>
+
+  <!-- 5. Рукописная админ-панель -->
+  <div id="screen-admin" class="card hidden">
+    <h2>Админ-панель управления пользователями</h2>
+    <p>Вы вошли как администратор: <strong id="a-username"></strong></p>
+    <button onclick="loadUsers()">Обновить список</button>
+    <button class="secondary" onclick="logout()">Выйти</button>
+    <div id="admin-msg" class="msg"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Логин</th>
+          <th>Имя</th>
+          <th>Роль</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody id="users-table"></tbody>
+    </table>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

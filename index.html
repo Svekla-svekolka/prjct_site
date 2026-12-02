@@ -3,29 +3,109 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Портал пользователей</title>
+  <title>Свёкла Кликер</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; background: #f5f6fa; color: #222; }
-    .card { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 780px;
+      margin: 30px auto;
+      padding: 0 16px;
+      background: #f3e8ff;
+      color: #222;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.96);
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+    }
     .hidden { display: none; }
-    button { padding: 10px 16px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; font-size: 14px; margin-right: 8px; }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #7e22ce;
+      color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      margin-right: 8px;
+    }
+    button:hover { background: #6b21a8; }
+    button:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
     button.secondary { background: #64748b; }
+    button.secondary:hover { background: #475569; }
     button.danger { background: #dc2626; }
-    input, select { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    button.danger:hover { background: #b91c1c; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin: 6px 0 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
     th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
-    th { background: #f1f5f9; }
+    th { background: #f8fafc; }
     .msg { margin-top: 10px; font-weight: bold; }
     .error { color: #dc2626; }
     .ok { color: #16a34a; }
+
+    /* Стили кликера */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+    }
+    .clicker-area {
+      text-align: center;
+      padding: 16px 0;
+    }
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-bottom: 20px;
+      font-size: 18px;
+    }
+    .stat-box {
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      padding: 12px 20px;
+      border-radius: 10px;
+    }
+    .beet-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 10px;
+      transition: transform 0.08s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .beet-btn:hover { background: none; transform: scale(1.04); }
+    .beet-btn:active { transform: scale(0.92); }
+    .upgrade-box {
+      margin-top: 20px;
+    }
+    .save-status {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 10px;
+    }
   </style>
 </head>
 <body>
 
   <!-- 1. Стартовый экран -->
   <div id="screen-start" class="card">
-    <h2>Добро пожаловать</h2>
-    <p>Выберите действие:</p>
+    <h2>Свёкла Кликер</h2>
+    <p>Войдите или зарегистрируйтесь, чтобы фармить очки и прокачивать уровень.</p>
     <button onclick="showScreen('screen-register')">Регистрация</button>
     <button class="secondary" onclick="showScreen('screen-login')">Вход</button>
   </div>
@@ -58,21 +138,57 @@
     <div id="login-msg" class="msg"></div>
   </div>
 
-  <!-- 4. Кабинет обычного пользователя -->
+  <!-- 4. Страница обычного пользователя: Свёкла Кликер -->
   <div id="screen-user" class="card hidden">
-    <h2>Личный кабинет пользователя</h2>
-    <p><strong>Логин:</strong> <span id="u-username"></span></p>
-    <p><strong>Имя:</strong> <span id="u-name"></span></p>
-    <p><strong>Роль:</strong> <span id="u-role"></span></p>
-    <button class="secondary" onclick="logout()">Выйти</button>
+    <div class="topbar">
+      <div>Игрок: <strong id="u-username"></strong></div>
+      <button class="secondary" onclick="logout()">Выход из аккаунта</button>
+    </div>
+
+    <div class="clicker-area">
+      <div class="stats">
+        <div class="stat-box">Очки: <strong id="u-score">0</strong></div>
+        <div class="stat-box">Уровень: <strong id="u-level">1</strong> (+<span id="u-per-click">1</span> за клик)</div>
+      </div>
+
+      <!-- Большая кликабельная свёкла -->
+      <button class="beet-btn" onclick="clickBeet()" title="Кликай по свёкле!">
+        <svg width="210" height="230" viewBox="0 0 210 230" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ботва -->
+          <path d="M105 68 C95 30, 65 15, 55 32 C48 44, 78 58, 98 72 Z" fill="#16a34a"/>
+          <path d="M105 68 C105 22, 105 8, 105 25 C105 42, 105 55, 105 72 Z" fill="#22c55e"/>
+          <path d="M105 68 C115 30, 145 15, 155 32 C162 44, 132 58, 112 72 Z" fill="#15803d"/>
+          <path d="M98 70 L72 28" stroke="#14532d" stroke-width="3" stroke-linecap="round"/>
+          <path d="M105 70 L105 18" stroke="#14532d" stroke-width="3" stroke-linecap="round"/>
+          <path d="M112 70 L138 28" stroke="#14532d" stroke-width="3" stroke-linecap="round"/>
+          <!-- Корнеплод свёклы -->
+          <path d="M105 66 C155 66, 172 118, 152 158 C136 188, 112 198, 105 222 C98 198, 74 188, 58 158 C38 118, 55 66, 105 66 Z" fill="#881337"/>
+          <path d="M92 78 C70 88, 62 115, 70 142" stroke="#be123c" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <!-- Глазки и улыбка для настроения -->
+          <circle cx="88" cy="128" r="5" fill="#fff"/>
+          <circle cx="122" cy="128" r="5" fill="#fff"/>
+          <circle cx="89" cy="128" r="2.5" fill="#1e1b4b"/>
+          <circle cx="123" cy="128" r="2.5" fill="#1e1b4b"/>
+          <path d="M94 144 Q105 154 116 144" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </svg>
+      </button>
+
+      <div class="upgrade-box">
+        <button id="btn-upgrade" onclick="upgradeLevel()">Прокачать уровень (цена: 10 очков)</button>
+      </div>
+      <div id="save-status" class="save-status">Прогресс синхронизирован с базой данных</div>
+    </div>
   </div>
 
   <!-- 5. Рукописная админ-панель -->
   <div id="screen-admin" class="card hidden">
-    <h2>Админ-панель управления пользователями</h2>
-    <p>Вы вошли как администратор: <strong id="a-username"></strong></p>
-    <button onclick="loadUsers()">Обновить список</button>
-    <button class="secondary" onclick="logout()">Выйти</button>
+    <div class="topbar">
+      <div>Админ-панель: <strong id="a-username"></strong></div>
+      <div>
+        <button onclick="loadUsers()">Обновить список</button>
+        <button class="secondary" onclick="logout()">Выйти</button>
+      </div>
+    </div>
     <div id="admin-msg" class="msg"></div>
     <table>
       <thead>
@@ -80,6 +196,8 @@
           <th>ID</th>
           <th>Логин</th>
           <th>Имя</th>
+          <th>Очки</th>
+          <th>Уровень</th>
           <th>Роль</th>
           <th>Действия</th>
         </tr>

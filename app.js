@@ -1,4 +1,4 @@
-const API_URL = "https://prjct-site.onrender.com";
+const API_URL = "https://sveklasvekolka.pythonanywhere.com";
 
 let currentUser = null;
 let saveTimer = null;
